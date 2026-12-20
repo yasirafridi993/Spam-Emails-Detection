@@ -1,12 +1,3 @@
-"""Model loading, retraining and prediction.
-
-The pipeline is loaded once into a module-level singleton. If the pickle is missing,
-corrupt, or was written by a different scikit-learn version, the model is retrained
-from the CSV dataset and the new pickle replaces the old one.
-
-Security note: ``pickle`` is only ever used on the locally configured MODEL_PATH
-that this application (or its operator) wrote. Never point it at untrusted files.
-"""
 from __future__ import annotations
 
 import logging
