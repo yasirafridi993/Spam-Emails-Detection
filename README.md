@@ -157,8 +157,9 @@ matrix) or with the **Retrain model** button in Settings.
 
 Security notes: OAuth uses `access_type=offline`, `prompt=consent`, a random `state` (CSRF) and PKCE.
 Tokens are stored in SQLite encrypted with a key derived from `SECRET_KEY`, keyed by an HttpOnly session
-cookie, and are never sent to the browser. If you change `SECRET_KEY`, reconnect Gmail. Secrets live only in
-`.env`, which is git-ignored.
+cookie, and are never sent to the browser. If `SECRET_KEY` is unset, the app generates and stores it in
+`backend/.gmail-secret-key`; this file is git-ignored. If you change `SECRET_KEY`, reconnect Gmail.
+Secrets live only in `.env` or the local key file.
 
 ## API
 

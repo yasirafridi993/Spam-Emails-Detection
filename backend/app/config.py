@@ -17,8 +17,8 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 GMAIL_READONLY = "https://www.googleapis.com/auth/gmail.readonly"
 GMAIL_MODIFY = "https://www.googleapis.com/auth/gmail.modify"
 
-# Used only when SECRET_KEY is not configured; tokens then become unreadable after restart.
-_EPHEMERAL_SECRET = secrets.token_urlsafe(32)
+# Used only when neither SECRET_KEY nor the local persistent key file is available.
+_PERSISTED_SECRET_FILE = BACKEND_DIR / ".gmail-secret-key"
 
 
 class Settings(BaseSettings):
@@ -49,11 +49,22 @@ class Settings(BaseSettings):
 
     @property
     def effective_secret_key(self) -> str:
-        """SECRET_KEY, or an ephemeral key (with a warning) when unset."""
+        """SECRET_KEY, or a generated key persisted outside git."""
         if self.secret_key:
             return self.secret_key
-        logger.warning("SECRET_KEY is not set; using an ephemeral key. Gmail connections reset on restart.")
-        return _EPHEMERAL_SECRET
+        try:
+            if _PERSISTED_SECRET_FILE.exists():
+                key = _PERSISTED_SECRET_FILE.read_text(encoding="utf-8").strip()
+                if key:
+                    return key
+            key = secrets.token_urlsafe(48)
+            _PERSISTED_SECRET_FILE.write_text(key, encoding="utf-8")
+            logger.info("Generated and persisted a local Gmail token encryption key.")
+            return key
+        except OSError as exc:
+            logger.warning("Could not persist the Gmail token encryption key: %s", exc)
+            key = secrets.token_urlsafe(48)
+            return key
 
     @property
     def gmail_scopes(self) -> list[str]:

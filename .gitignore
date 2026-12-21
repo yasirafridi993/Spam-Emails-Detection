@@ -2,6 +2,7 @@
 .env
 *.env
 !.env.example
+.gmail-secret-key
 *.db
 *.sqlite3
 

@@ -120,13 +120,18 @@ def _decode(blob: str, scopes: list[str]) -> Credentials:
 
 
 def get_account(db: Session, session_id: str) -> GmailAccount | None:
-    """Return the stored account for a browser session."""
-    return db.get(GmailAccount, session_id)
+    """Return the exact browser account, or the one local account if the browser cookie changed."""
+    account = db.get(GmailAccount, session_id)
+    if account is not None:
+        return account
+    return db.query(GmailAccount).order_by(GmailAccount.updated_at.desc()).first()
 
 
 def save_account(db: Session, session_id: str, email: str, creds: Credentials) -> GmailAccount:
     """Insert or replace the stored token for a session (caller commits)."""
     account = db.get(GmailAccount, session_id)
+    if account is None:
+        account = db.query(GmailAccount).order_by(GmailAccount.updated_at.desc()).first()
     existing_refresh = None
     if account is not None:
         try:
