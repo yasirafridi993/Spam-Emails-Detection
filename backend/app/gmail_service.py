@@ -1,6 +1,4 @@
-"""Server-side Google API wrapper. Tokens never leave the server."""
 from __future__ import annotations
-
 import base64
 import hashlib
 import html
@@ -9,7 +7,6 @@ import logging
 import re
 from datetime import datetime, timezone
 from typing import Any
-
 import requests
 from cryptography.fernet import Fernet, InvalidToken
 from google.auth.exceptions import RefreshError
@@ -120,11 +117,23 @@ def _decode(blob: str, scopes: list[str]) -> Credentials:
 
 
 def get_account(db: Session, session_id: str) -> GmailAccount | None:
+<<<<<<< HEAD
     """Return the exact browser account, or the one local account if the browser cookie changed."""
     account = db.get(GmailAccount, session_id)
     if account is not None:
         return account
     return db.query(GmailAccount).order_by(GmailAccount.updated_at.desc()).first()
+=======
+    """Return the stored account for a browser session."""
+    account = db.get(GmailAccount, session_id)
+    if account is not None:
+        return account
+
+    # The app can be opened through localhost or 127.0.0.1. Those hosts have
+    # separate browser cookies, so reuse the single local account as a fallback.
+    accounts = db.query(GmailAccount).limit(2).all()
+    return accounts[0] if len(accounts) == 1 else None
+>>>>>>> 3d0616339118e7ff13562fdc80f79db4526fc7d6
 
 
 def save_account(db: Session, session_id: str, email: str, creds: Credentials) -> GmailAccount:

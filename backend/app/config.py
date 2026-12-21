@@ -17,8 +17,29 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 GMAIL_READONLY = "https://www.googleapis.com/auth/gmail.readonly"
 GMAIL_MODIFY = "https://www.googleapis.com/auth/gmail.modify"
 
+<<<<<<< HEAD
 # Used only when neither SECRET_KEY nor the local persistent key file is available.
 _PERSISTED_SECRET_FILE = BACKEND_DIR / ".gmail-secret-key"
+=======
+# Persist the fallback encryption key when SECRET_KEY is not configured.
+_SECRET_KEY_PATH = BACKEND_DIR / "data" / ".secret-key"
+
+
+def _get_persistent_secret() -> str:
+    """Create and reuse a local fallback key for encrypted Gmail tokens."""
+    _SECRET_KEY_PATH.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        if _SECRET_KEY_PATH.exists():
+            key = _SECRET_KEY_PATH.read_text(encoding="utf-8").strip()
+            if key:
+                return key
+        key = secrets.token_urlsafe(48)
+        _SECRET_KEY_PATH.write_text(key, encoding="utf-8")
+        return key
+    except OSError:
+        logger.warning("Could not persist SECRET_KEY fallback; Gmail connections may reset on restart.")
+        return secrets.token_urlsafe(32)
+>>>>>>> 3d0616339118e7ff13562fdc80f79db4526fc7d6
 
 
 class Settings(BaseSettings):
@@ -49,6 +70,7 @@ class Settings(BaseSettings):
 
     @property
     def effective_secret_key(self) -> str:
+<<<<<<< HEAD
         """SECRET_KEY, or a generated key persisted outside git."""
         if self.secret_key:
             return self.secret_key
@@ -65,6 +87,13 @@ class Settings(BaseSettings):
             logger.warning("Could not persist the Gmail token encryption key: %s", exc)
             key = secrets.token_urlsafe(48)
             return key
+=======
+        """SECRET_KEY, or a persisted local key (with a warning) when unset."""
+        if self.secret_key:
+            return self.secret_key
+        logger.warning("SECRET_KEY is not set; using the persisted local key.")
+        return _get_persistent_secret()
+>>>>>>> 3d0616339118e7ff13562fdc80f79db4526fc7d6
 
     @property
     def gmail_scopes(self) -> list[str]:

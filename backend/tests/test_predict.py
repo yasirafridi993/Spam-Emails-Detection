@@ -58,6 +58,7 @@ def test_gmail_status_not_connected_and_protected(client):
     assert client.get("/gmail/auth-url").status_code == 503
 
 
+<<<<<<< HEAD
 def test_gmail_status_recovers_when_browser_session_cookie_changes(client):
     from app.db import GmailAccount, SessionLocal
 
@@ -79,6 +80,27 @@ def test_gmail_status_recovers_when_browser_session_cookie_changes(client):
     finally:
         db = SessionLocal()
         db.query(GmailAccount).filter(GmailAccount.session_id == "A" * 32).delete()
+=======
+def test_single_gmail_account_survives_different_local_session_ids():
+    from app.db import GmailAccount, SessionLocal
+    from app.gmail_service import get_account
+
+    db = SessionLocal()
+    try:
+        db.query(GmailAccount).delete()
+        db.add(
+            GmailAccount(
+                session_id="existing-session",
+                email="user@example.com",
+                token_encrypted="encrypted",
+                scopes="https://www.googleapis.com/auth/gmail.readonly",
+            )
+        )
+        db.commit()
+        assert get_account(db, "new-browser-session").email == "user@example.com"
+    finally:
+        db.query(GmailAccount).delete()
+>>>>>>> 3d0616339118e7ff13562fdc80f79db4526fc7d6
         db.commit()
         db.close()
 
