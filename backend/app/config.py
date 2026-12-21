@@ -17,8 +17,24 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 GMAIL_READONLY = "https://www.googleapis.com/auth/gmail.readonly"
 GMAIL_MODIFY = "https://www.googleapis.com/auth/gmail.modify"
 
-# Used only when SECRET_KEY is not configured; tokens then become unreadable after restart.
-_EPHEMERAL_SECRET = secrets.token_urlsafe(32)
+# Persist the fallback encryption key when SECRET_KEY is not configured.
+_SECRET_KEY_PATH = BACKEND_DIR / "data" / ".secret-key"
+
+
+def _get_persistent_secret() -> str:
+    """Create and reuse a local fallback key for encrypted Gmail tokens."""
+    _SECRET_KEY_PATH.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        if _SECRET_KEY_PATH.exists():
+            key = _SECRET_KEY_PATH.read_text(encoding="utf-8").strip()
+            if key:
+                return key
+        key = secrets.token_urlsafe(48)
+        _SECRET_KEY_PATH.write_text(key, encoding="utf-8")
+        return key
+    except OSError:
+        logger.warning("Could not persist SECRET_KEY fallback; Gmail connections may reset on restart.")
+        return secrets.token_urlsafe(32)
 
 
 class Settings(BaseSettings):
@@ -49,11 +65,11 @@ class Settings(BaseSettings):
 
     @property
     def effective_secret_key(self) -> str:
-        """SECRET_KEY, or an ephemeral key (with a warning) when unset."""
+        """SECRET_KEY, or a persisted local key (with a warning) when unset."""
         if self.secret_key:
             return self.secret_key
-        logger.warning("SECRET_KEY is not set; using an ephemeral key. Gmail connections reset on restart.")
-        return _EPHEMERAL_SECRET
+        logger.warning("SECRET_KEY is not set; using the persisted local key.")
+        return _get_persistent_secret()
 
     @property
     def gmail_scopes(self) -> list[str]:

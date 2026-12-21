@@ -4,6 +4,7 @@
 !.env.example
 *.db
 *.sqlite3
+.secret-key
 
 # Python
 __pycache__/

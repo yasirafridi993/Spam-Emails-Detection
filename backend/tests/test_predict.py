@@ -58,6 +58,29 @@ def test_gmail_status_not_connected_and_protected(client):
     assert client.get("/gmail/auth-url").status_code == 503
 
 
+def test_single_gmail_account_survives_different_local_session_ids():
+    from app.db import GmailAccount, SessionLocal
+    from app.gmail_service import get_account
+
+    db = SessionLocal()
+    try:
+        db.query(GmailAccount).delete()
+        db.add(
+            GmailAccount(
+                session_id="existing-session",
+                email="user@example.com",
+                token_encrypted="encrypted",
+                scopes="https://www.googleapis.com/auth/gmail.readonly",
+            )
+        )
+        db.commit()
+        assert get_account(db, "new-browser-session").email == "user@example.com"
+    finally:
+        db.query(GmailAccount).delete()
+        db.commit()
+        db.close()
+
+
 def test_settings_info_masks_values(client):
     body = client.get("/settings/info").json()
     assert body["model"]["classifier"] == "LogisticRegression"
